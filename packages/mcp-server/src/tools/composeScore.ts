@@ -78,7 +78,7 @@ export interface MusicPlan {
 export interface ComposeScoreInput {
   projectRoot?: string;
   videoName: string;
-  /** Direct override. If omitted, read from src/videos/<videoName>/brief.json's `music` field. */
+  /** Direct override with zero-based bars. If omitted, read the one-based brief.json music plan. */
   music?: MusicPlan;
   /** Bare filename under public/audio/, ending in .mp3. Defaults to "music-bed.mp3". */
   outFile?: string;
@@ -283,7 +283,12 @@ function loadMusicPlan(projectRoot: string, videoName: string, override: MusicPl
         `music directly.`,
     );
   }
-  return brief.music;
+  // write_brief numbers bars from 1. The DSP engine and direct overrides count from 0.
+  // Section lengths do not change; only the absolute impact positions need conversion.
+  return {
+    ...brief.music,
+    impactPoints: brief.music.impactPoints?.map((point) => ({ ...point, bar: point.bar - 1 })),
+  };
 }
 
 function probeDurationSeconds(mp3Abs: string): number {
@@ -459,7 +464,8 @@ export function registerComposeScore(server: McpServer): void {
         "Builds a spec.json from a video's music plan (brief.json's `music` field, or a direct override) " +
         "and spawns packages/mcp-server/py/compose-score.py to compose and master an original score that " +
         "follows the brief's section arc (intro/tension/reveal/groove/break/peak/outro) and lands its impact " +
-        "points on the bar they were planned for. Writes the result to public/audio/music-bed.mp3 by default " +
+        "points on the bar they were planned for. Bar numbers in brief.json start at 1; direct music overrides " +
+        "and the generated cue grid count from 0. Writes the result to public/audio/music-bed.mp3 by default " +
         "(overridable via outFile, e.g. to A/B two tracks), which is exactly where stitch_composition's own " +
         "auto-detection already looks. Also writes public/audio/<stem>.cues.json with source: \"generated\", " +
         "so plan_music_cues treats it as ground truth and returns it directly rather than re-analyzing, and " +
@@ -480,7 +486,7 @@ export function registerComposeScore(server: McpServer): void {
         projectRoot: z.string().optional(),
         videoName: z.string().min(1),
         music: musicPlanSchema.optional().describe(
-          "Direct override, shaped like brief.json's `music` field. If omitted, read from " +
+          "Direct override shaped like brief.json's `music` field, but with zero-based bar numbers. If omitted, read from " +
             "src/videos/<videoName>/brief.json.",
         ),
         outFile: z.string().optional().describe('Bare filename under public/audio/, ending in .mp3. Defaults to "music-bed.mp3".'),

@@ -109,20 +109,31 @@ console.log("\n== Part 2b: C3 compose_score real generation ==");
     const { runComposeScore } = require(path.join(distDir, "tools", "composeScore.js"));
     const { runMusicCues } = require(path.join(distDir, "tools", "musicCues.js"));
     const scoreRoot = path.join(tmpRoot, "c3-score");
-    const result = runComposeScore({
-      projectRoot: scoreRoot,
-      videoName: "score-check",
-      mode: "bed",
+    const briefDir = path.join(scoreRoot, "src", "videos", "score-check");
+    fs.mkdirSync(briefDir, { recursive: true });
+    fs.writeFileSync(path.join(briefDir, "brief.json"), JSON.stringify({
       music: {
         bpm: 120,
         key: "C major",
         sectionMap: [
-          { label: "intro", startBar: 0, endBar: 2 },
-          { label: "reveal", startBar: 2, endBar: 4 },
+          { label: "intro", startBar: 1, endBar: 3 },
+          { label: "reveal", startBar: 3, endBar: 5 },
         ],
-        impactPoints: [{ name: "reveal", bar: 2 }],
+        impactPoints: [
+          { name: "opening", bar: 1, note: "first downbeat" },
+          { name: "reveal", bar: 3, note: "section change" },
+        ],
       },
+    }));
+    const result = runComposeScore({
+      projectRoot: scoreRoot,
+      videoName: "score-check",
+      mode: "bed",
     });
+    const opening = result.cues.impacts.find(({ label }) => label === "opening");
+    const reveal = result.cues.impacts.find(({ label }) => label === "reveal");
+    check("brief bar 1 renders at the first downbeat (0 seconds)", opening?.atBar === 0 && opening.atSeconds === 0);
+    check("brief bar 3 renders at the section change (4 seconds)", reveal?.atBar === 2 && reveal.atSeconds === 4);
     const cueResult = await runMusicCues({ projectRoot: scoreRoot, track: result.mp3Path });
     check(
       "C3 writes a real mp3, cues file, and spectrogram",
@@ -167,6 +178,8 @@ console.log("\n== compose_score: no percussion tick by default ==");
       music,
       percussion: "full",
     });
+    const peak = quiet.cues.impacts.find(({ label }) => label === "peak");
+    check("direct music overrides still accept zero-based bars", peak?.atBar === 8 && peak.atSeconds === 16);
     const quietTick = quiet.cues.checks?.percussionTick;
     const fullTick = ticking.cues.checks?.percussionTick;
     check("default score reports a percussionTick check", !!quietTick && typeof quietTick.peak === "number");

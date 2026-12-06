@@ -7,6 +7,10 @@ Versioning follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Fixed
+
+- `compose_score` now places impacts from one-based brief bars on the intended downbeats. Direct music overrides and generated cues still use zero-based bars.
+
 ## [2.2.0] - 2026-12-06
 
 ### Added

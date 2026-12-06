@@ -509,7 +509,11 @@ if (clock.onDownbeat()) { /* a bar starts on this frame */ }
 ![...three frames later it has decayed](img/api/musicclock-decay.png)
 
 Bars count from 0 at the start of the track, in 4/4 (what `compose_score` writes), and the bed
-is mounted at composition frame 0. `useMusicClock(beatId)` must be called inside that beat's
+is mounted at composition frame 0. In a `write_brief` music plan, bars start at 1 and a section's
+`endBar` is exclusive. `compose_score` converts brief impact positions to the zero-based cue grid,
+so brief bar 1 lands at 0 seconds. A direct `compose_score` music override remains zero-based.
+
+`useMusicClock(beatId)` must be called inside that beat's
 scene, because the pulse helpers read the scene's current frame.
 
 | Member | Notes |
